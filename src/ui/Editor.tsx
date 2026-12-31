@@ -13,6 +13,7 @@ interface Props {
   author: string
   onAuthor: (v: string) => void
   onBack: () => void
+  onSave: (yamlText: string) => void
   onPlaytest: (level: ParsedLevel) => void
 }
 
@@ -89,6 +90,7 @@ export default function Editor({
   author,
   onAuthor,
   onBack,
+  onSave,
   onPlaytest,
 }: Props) {
   const [tool, setTool] = useState<Tool>('#')
@@ -372,8 +374,11 @@ export default function Editor({
           )}
 
           <div className="side-actions">
+            <button className="btn btn-primary" disabled={!canUse} onClick={() => onSave(yamlText)}>
+              保存
+            </button>
             <button
-              className="btn btn-primary"
+              className="btn btn-secondary"
               disabled={!canUse}
               onClick={() => parsed.ok && parsed.level && onPlaytest(parsed.level)}
             >

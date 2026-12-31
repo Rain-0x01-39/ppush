@@ -6,6 +6,7 @@ export interface LevelEntry {
   id: string
   level: ParsedLevel
   builtin: boolean
+  tag?: string
 }
 
 interface Props {
@@ -74,7 +75,7 @@ export default function Home({ avatar, onAvatarFile, levels, onOpen, onImportCli
                 {entry.level.cols}×{entry.level.rows}
               </span>
               <span className="num">{entry.level.boxes.length} 个箱子</span>
-              {!entry.builtin && <span>导入</span>}
+              {!entry.builtin && <span>{entry.tag ?? '导入'}</span>}
             </div>
           </button>
         ))}

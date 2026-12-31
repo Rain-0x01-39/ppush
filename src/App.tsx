@@ -6,7 +6,19 @@ import Play from './ui/Play'
 import Editor, { emptyEditorMap } from './ui/Editor'
 
 const AVATAR_KEY = 'ppush.avatar'
+const SAVED_KEY = 'ppush.savedLevels'
 const DEFAULT_AVATAR = '/avatar.jpg'
+
+function loadSavedTexts(): string[] {
+  try {
+    const raw = localStorage.getItem(SAVED_KEY)
+    const arr: unknown = raw ? JSON.parse(raw) : []
+    if (!Array.isArray(arr)) return []
+    return arr.filter((x): x is string => typeof x === 'string')
+  } catch {
+    return []
+  }
+}
 
 const rawLevels = import.meta.glob('/levels/*.yaml', {
   query: '?raw',
@@ -30,7 +42,17 @@ type ReturnTo = 'home' | 'editor'
 export default function App() {
   const builtin = useMemo(loadBuiltinLevels, [])
   const [imported, setImported] = useState<LevelEntry[]>([])
-  const entries = useMemo(() => [...builtin, ...imported], [builtin, imported])
+  const [savedTexts, setSavedTexts] = useState<string[]>(loadSavedTexts)
+  const saved = useMemo<LevelEntry[]>(
+    () =>
+      savedTexts.flatMap((text) => {
+        const res = parseLevel(text)
+        if (!res.ok || !res.level) return []
+        return [{ id: `saved-${res.level.name}`, level: res.level, builtin: false, tag: '自建' }]
+      }),
+    [savedTexts],
+  )
+  const entries = useMemo(() => [...builtin, ...saved, ...imported], [builtin, saved, imported])
 
   const [screen, setScreen] = useState<Screen>('home')
   const [game, setGame] = useState<GameState | null>(null)
@@ -94,7 +116,7 @@ export default function App() {
         const level = res.level
         setImported((prev) => [
           ...prev.filter((e) => e.level.name !== level.name),
-          { id: `imported-${Date.now()}`, level, builtin: false },
+          { id: `imported-${Date.now()}`, level, builtin: false, tag: '导入' },
         ])
         openLevel(level)
       }
@@ -148,6 +170,31 @@ export default function App() {
     setRoundKey((k) => k + 1)
   }, [])
 
+  const saveFromEditor = useCallback((text: string) => {
+    const res = parseLevel(text)
+    if (!res.ok || !res.level) {
+      setError(res.error ?? '关卡校验没通过，存不了')
+      return
+    }
+    const name = res.level.name
+    setSavedTexts((prev) => {
+      const kept = prev.filter((t) => {
+        const p = parseLevel(t)
+        return !(p.ok && p.level && p.level.name === name)
+      })
+      const next = [...kept, text]
+      try {
+        localStorage.setItem(SAVED_KEY, JSON.stringify(next))
+      } catch {
+        /* 配额满了就只在本次会话里生效 */
+      }
+      return next
+    })
+    setError(null)
+    setScreen('home')
+    setGame(null)
+  }, [])
+
   const backHome = useCallback(() => {
     setScreen('home')
     setGame(null)
@@ -199,6 +246,7 @@ export default function App() {
             author={editorAuthor}
             onAuthor={setEditorAuthor}
             onBack={backHome}
+            onSave={saveFromEditor}
             onPlaytest={(level) => openLevel(level, 'editor')}
           />
         )}
