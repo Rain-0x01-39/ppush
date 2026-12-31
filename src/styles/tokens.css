@@ -24,10 +24,10 @@
   --tile-goal: #c9a24b;
   --tile-goal-soft: #d9b85f;
 
-  /* 木箱 */
-  --wood: #b07a44;
-  --wood-dark: #7c5327;
-  --wood-edge: #5f3f1d;
+  /* 木箱三档木色 */
+  --wood-light: #e3b87b;
+  --wood: #d7a463;
+  --wood-edge: #6b4623;
 
   /* 半径阶梯：大容器 20 / 卡片 14 / 按钮 10 / 小标签 8 */
   --r-lg: 20px;

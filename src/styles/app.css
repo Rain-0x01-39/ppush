@@ -387,12 +387,12 @@ input:focus-visible {
 .tile-floor.goal::after {
   content: '';
   display: block;
-  width: 34%;
-  height: 34%;
-  margin: 33%;
+  width: 38%;
+  height: 38%;
+  margin: 31%;
   border-radius: 50%;
-  background: var(--tile-goal-soft);
-  opacity: 0.9;
+  border: 2px solid rgba(240, 238, 222, 0.62);
+  background: transparent;
 }
 
 .actors {
@@ -445,7 +445,8 @@ input:focus-visible {
 }
 
 .actor-box.on-goal > .crate {
-  --wood-edge: #d9b45a;
+  outline: 2px solid var(--tile-goal-soft);
+  outline-offset: 1px;
 }
 
 /* 胜利条 */
