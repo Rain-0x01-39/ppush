@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { stringify } from 'yaml'
 import { parseLevel } from '../game'
 import type { ParsedLevel } from '../game'
-import { BackIcon } from './Icons'
+import { BackIcon, DownloadIcon } from './Icons'
 import CrateSvg from './Crate'
 
 interface Props {
@@ -18,6 +18,7 @@ interface Props {
 }
 
 type Tool = ' ' | '.' | 'x' | '#' | '%'
+type Tab = 'visual' | 'yaml'
 
 const TOOLS: { id: Tool; label: string; color: string }[] = [
   { id: ' ', label: '墙', color: 'transparent' },
@@ -82,6 +83,23 @@ function toYaml(cells: string[][], name: string, author: string): string {
   })
 }
 
+function levelToCells(level: ParsedLevel): string[][] {
+  const boxes = new Set(level.boxes.map((b) => `${b.r},${b.c}`))
+  const rows: string[][] = []
+  for (let r = 0; r < level.rows; r++) {
+    const line: string[] = []
+    for (let c = 0; c < level.cols; c++) {
+      if (level.walls[r][c]) line.push(' ')
+      else if (level.player.r === r && level.player.c === c) line.push('%')
+      else if (boxes.has(`${r},${c}`)) line.push('#')
+      else if (level.goals[r][c]) line.push('x')
+      else line.push('.')
+    }
+    rows.push(line)
+  }
+  return rows
+}
+
 export default function Editor({
   cells,
   onCells,
@@ -93,8 +111,9 @@ export default function Editor({
   onSave,
   onPlaytest,
 }: Props) {
+  const [tab, setTab] = useState<Tab>('visual')
+  const [draft, setDraft] = useState('')
   const [tool, setTool] = useState<Tool>('#')
-  const [copied, setCopied] = useState(false)
   const painting = useRef(false)
   const [showHint] = useState(() => {
     try {
@@ -112,12 +131,6 @@ export default function Editor({
       /* 存不了就当每次首次 */
     }
   }, [showHint])
-
-  useEffect(() => {
-    if (!copied) return
-    const t = setTimeout(() => setCopied(false), 1600)
-    return () => clearTimeout(t)
-  }, [copied])
 
   const rows = cells.length
   const cols = cells[0].length
@@ -141,9 +154,14 @@ export default function Editor({
   }, [cells])
 
   const yamlText = useMemo(() => toYaml(cells, name, author), [cells, name, author])
+  const activeYaml = tab === 'yaml' ? draft : yamlText
 
-  const parsed = useMemo(() => parseLevel(yamlText), [yamlText])
+  const parsed = useMemo(() => parseLevel(activeYaml), [activeYaml])
+
   const issues = useMemo(() => {
+    if (tab === 'yaml') {
+      return parsed.ok ? [] : [parsed.error ?? 'YAML 有问题']
+    }
     const list: string[] = []
     if (players === 0) list.push('还没有玩家出生点')
     if (boxes === 0) list.push('至少放一个箱子')
@@ -151,9 +169,15 @@ export default function Editor({
     if (players > 1) list.push('玩家出生点只能有一个')
     if (list.length === 0 && !parsed.ok) list.push(parsed.error ?? '关卡还不能通过校验')
     return list
-  }, [players, boxes, goals, parsed])
+  }, [tab, players, boxes, goals, parsed])
 
   const canUse = issues.length === 0 && parsed.ok && parsed.level
+
+  const switchTab = (next: Tab) => {
+    if (next === tab) return
+    if (next === 'yaml') setDraft(yamlText)
+    setTab(next)
+  }
 
   const apply = (r: number, c: number) => {
     const next = cells.map((line) => [...line])
@@ -165,25 +189,24 @@ export default function Editor({
     onCells(next)
   }
 
+  const editYaml = (value: string) => {
+    setDraft(value)
+    const res = parseLevel(value)
+    if (!res.ok || !res.level) return
+    onCells(levelToCells(res.level))
+    onName(res.level.name)
+    onAuthor(res.level.author)
+  }
+
   const download = () => {
-    if (!canUse) return
-    const blob = new Blob([yamlText], { type: 'text/yaml;charset=utf-8' })
+    if (!canUse || !parsed.level) return
+    const blob = new Blob([activeYaml], { type: 'text/yaml;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `${(name.trim() || 'level').replace(/\s+/g, '-')}.yaml`
+    a.download = `${parsed.level.name.replace(/\s+/g, '-')}.yaml`
     a.click()
     URL.revokeObjectURL(url)
-  }
-
-  const copy = async () => {
-    if (!canUse) return
-    try {
-      await navigator.clipboard.writeText(yamlText)
-      setCopied(true)
-    } catch {
-      /* 复制失败时不提示 */
-    }
   }
 
   return (
@@ -196,174 +219,215 @@ export default function Editor({
           <h1>关卡编辑器</h1>
           {showHint && <p>点选工具后点击或拖动涂格子</p>}
         </div>
-        <div className="stats">
-          <div className="stat">
-            <span className="k">尺寸</span>
-            <span className="v num">
-              {cols}×{rows}
-            </span>
-          </div>
+        <div className="head-actions">
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={download}
+            disabled={!canUse}
+            title="导出 YAML"
+            aria-label="导出 YAML"
+          >
+            <DownloadIcon />
+          </button>
         </div>
+      </div>
+
+      <div className="tabs" role="tablist" aria-label="编辑方式">
+        <button
+          type="button"
+          role="tab"
+          className="tab"
+          aria-selected={tab === 'visual'}
+          onClick={() => switchTab('visual')}
+        >
+          可视化
+        </button>
+        <button
+          type="button"
+          role="tab"
+          className="tab"
+          aria-selected={tab === 'yaml'}
+          onClick={() => switchTab('yaml')}
+        >
+          YAML
+        </button>
       </div>
 
       <div className="editor-layout">
         <div className="editor-main">
-          <div
-            className="board"
-            style={{
-              display: 'inline-block',
-              ['--cell' as string]: `${Math.max(16, Math.min(36, Math.floor(560 / cols)))}px`,
-            }}
-          >
-            <div
-              className="ed-grid"
-              style={{ gridTemplateColumns: `repeat(${cols}, var(--cell))` }}
-              onPointerDown={() => {
-                painting.current = true
-              }}
-              onPointerUp={() => {
-                painting.current = false
-              }}
-              onPointerLeave={() => {
-                painting.current = false
-              }}
-            >
-              {cells.map((line, r) =>
-                line.map((ch, c) => (
-                  <button
-                    key={`${r}-${c}`}
-                    type="button"
-                    className={`ed-cell ${ch === ' ' ? 'wall' : 'floor'}`}
-                    onPointerDown={(e) => {
-                      e.preventDefault()
-                      painting.current = true
-                      apply(r, c)
-                    }}
-                    onPointerEnter={() => {
-                      if (painting.current) apply(r, c)
-                    }}
-                    aria-label={`第 ${r + 1} 行第 ${c + 1} 列`}
-                  >
-                    {ch === 'x' && <span className="mark" />}
-                    {ch === '#' && (
-                      <span className="mini-crate">
-                        <CrateSvg />
-                      </span>
-                    )}
-                    {ch === '%' && <span className="mini-player" />}
-                  </button>
-                )),
-              )}
-            </div>
-          </div>
+          {tab === 'visual' ? (
+            <>
+              <div
+                className="board"
+                style={{
+                  display: 'inline-block',
+                  ['--cell' as string]: `${Math.max(16, Math.min(36, Math.floor(560 / cols)))}px`,
+                }}
+              >
+                <div
+                  className="ed-grid"
+                  style={{ gridTemplateColumns: `repeat(${cols}, var(--cell))` }}
+                  onPointerDown={() => {
+                    painting.current = true
+                  }}
+                  onPointerUp={() => {
+                    painting.current = false
+                  }}
+                  onPointerLeave={() => {
+                    painting.current = false
+                  }}
+                >
+                  {cells.map((line, r) =>
+                    line.map((ch, c) => (
+                      <button
+                        key={`${r}-${c}`}
+                        type="button"
+                        className={`ed-cell ${ch === ' ' ? 'wall' : 'floor'}`}
+                        onPointerDown={(e) => {
+                          e.preventDefault()
+                          painting.current = true
+                          apply(r, c)
+                        }}
+                        onPointerEnter={() => {
+                          if (painting.current) apply(r, c)
+                        }}
+                        aria-label={`第 ${r + 1} 行第 ${c + 1} 列`}
+                      >
+                        {ch === 'x' && <span className="mark" />}
+                        {ch === '#' && (
+                          <span className="mini-crate">
+                            <CrateSvg />
+                          </span>
+                        )}
+                        {ch === '%' && <span className="mini-player" />}
+                      </button>
+                    )),
+                  )}
+                </div>
+              </div>
 
-          <div className="counts" style={{ marginTop: 'var(--s-2)' }}>
-            <span>
-              箱子 <b className="num">{boxes}</b>
-            </span>
-            <span>
-              目标 <b className="num">{goals}</b>
-            </span>
-            <span>
-              玩家 <b className="num">{players}</b>
-            </span>
-          </div>
+              <div className="counts" style={{ marginTop: 'var(--s-2)' }}>
+                <span>
+                  箱子 <b className="num">{boxes}</b>
+                </span>
+                <span>
+                  目标 <b className="num">{goals}</b>
+                </span>
+                <span>
+                  玩家 <b className="num">{players}</b>
+                </span>
+              </div>
+            </>
+          ) : (
+            <textarea
+              className="yaml-input"
+              spellCheck={false}
+              aria-label="YAML 源码"
+              value={draft}
+              onChange={(e) => editYaml(e.target.value)}
+            />
+          )}
         </div>
 
         <div className="editor-side">
-          <div>
-            <span className="field-label">尺寸</span>
-            <div className="steppers">
-              <div className="stepper">
-                <span className="stepper-k">列</span>
-                <button
-                  type="button"
-                  className="step-btn"
-                  aria-label="减少一列"
-                  disabled={cols <= MIN_SIZE}
-                  onClick={() => onCells(resizeMap(cells, rows, cols - 1))}
-                >
-                  −
-                </button>
-                <span className="stepper-v num">{cols}</span>
-                <button
-                  type="button"
-                  className="step-btn"
-                  aria-label="增加一列"
-                  disabled={cols >= MAX_SIZE}
-                  onClick={() => onCells(resizeMap(cells, rows, cols + 1))}
-                >
-                  +
-                </button>
+          {tab === 'visual' && (
+            <>
+              <div>
+                <span className="field-label">尺寸</span>
+                <div className="steppers">
+                  <div className="stepper">
+                    <span className="stepper-k">列</span>
+                    <button
+                      type="button"
+                      className="step-btn"
+                      aria-label="减少一列"
+                      disabled={cols <= MIN_SIZE}
+                      onClick={() => onCells(resizeMap(cells, rows, cols - 1))}
+                    >
+                      −
+                    </button>
+                    <span className="stepper-v num">{cols}</span>
+                    <button
+                      type="button"
+                      className="step-btn"
+                      aria-label="增加一列"
+                      disabled={cols >= MAX_SIZE}
+                      onClick={() => onCells(resizeMap(cells, rows, cols + 1))}
+                    >
+                      +
+                    </button>
+                  </div>
+                  <div className="stepper">
+                    <span className="stepper-k">行</span>
+                    <button
+                      type="button"
+                      className="step-btn"
+                      aria-label="减少一行"
+                      disabled={rows <= MIN_SIZE}
+                      onClick={() => onCells(resizeMap(cells, rows - 1, cols))}
+                    >
+                      −
+                    </button>
+                    <span className="stepper-v num">{rows}</span>
+                    <button
+                      type="button"
+                      className="step-btn"
+                      aria-label="增加一行"
+                      disabled={rows >= MAX_SIZE}
+                      onClick={() => onCells(resizeMap(cells, rows + 1, cols))}
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
               </div>
-              <div className="stepper">
-                <span className="stepper-k">行</span>
-                <button
-                  type="button"
-                  className="step-btn"
-                  aria-label="减少一行"
-                  disabled={rows <= MIN_SIZE}
-                  onClick={() => onCells(resizeMap(cells, rows - 1, cols))}
-                >
-                  −
-                </button>
-                <span className="stepper-v num">{rows}</span>
-                <button
-                  type="button"
-                  className="step-btn"
-                  aria-label="增加一行"
-                  disabled={rows >= MAX_SIZE}
-                  onClick={() => onCells(resizeMap(cells, rows + 1, cols))}
-                >
-                  +
-                </button>
+
+              <div>
+                <label className="field-label" htmlFor="ed-name">
+                  关卡名
+                </label>
+                <input
+                  id="ed-name"
+                  className="text-input"
+                  value={name}
+                  onChange={(e) => onName(e.target.value)}
+                  maxLength={40}
+                />
               </div>
-            </div>
-          </div>
+              <div>
+                <label className="field-label" htmlFor="ed-author">
+                  作者
+                </label>
+                <input
+                  id="ed-author"
+                  className="text-input"
+                  value={author}
+                  onChange={(e) => onAuthor(e.target.value)}
+                  maxLength={40}
+                  placeholder="署个名"
+                />
+              </div>
 
-          <div>
-            <label className="field-label" htmlFor="ed-name">
-              关卡名
-            </label>
-            <input
-              id="ed-name"
-              className="text-input"
-              value={name}
-              onChange={(e) => onName(e.target.value)}
-              maxLength={40}
-            />
-          </div>
-          <div>
-            <label className="field-label" htmlFor="ed-author">
-              作者
-            </label>
-            <input
-              id="ed-author"
-              className="text-input"
-              value={author}
-              onChange={(e) => onAuthor(e.target.value)}
-              maxLength={40}
-              placeholder="署个名"
-            />
-          </div>
-
-          <div>
-            <span className="field-label">工具</span>
-            <div className="tools">
-              {TOOLS.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  className="tool"
-                  aria-pressed={tool === t.id}
-                  onClick={() => setTool(t.id)}
-                >
-                  <span className="swatch" style={{ background: t.color }} />
-                  {t.label}
-                </button>
-              ))}
-            </div>
-          </div>
+              <div>
+                <span className="field-label">工具</span>
+                <div className="tools">
+                  {TOOLS.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      className="tool"
+                      aria-pressed={tool === t.id}
+                      onClick={() => setTool(t.id)}
+                    >
+                      <span className="swatch" style={{ background: t.color }} />
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
 
           {issues.length > 0 && (
             <ul className="issues">
@@ -374,7 +438,7 @@ export default function Editor({
           )}
 
           <div className="side-actions">
-            <button className="btn btn-primary" disabled={!canUse} onClick={() => onSave(yamlText)}>
+            <button className="btn btn-primary" disabled={!canUse} onClick={() => onSave(activeYaml)}>
               保存
             </button>
             <button
@@ -383,12 +447,6 @@ export default function Editor({
               onClick={() => parsed.ok && parsed.level && onPlaytest(parsed.level)}
             >
               试玩
-            </button>
-            <button className="btn btn-secondary" disabled={!canUse} onClick={download}>
-              导出 YAML
-            </button>
-            <button className="btn btn-ghost" disabled={!canUse} onClick={copy}>
-              {copied ? '已复制' : '复制 YAML'}
             </button>
           </div>
         </div>
