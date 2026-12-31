@@ -10,6 +10,7 @@ interface Props {
   onReset: () => void
   onBack: () => void
   roundKey: number
+  backLabel?: string
 }
 
 const KEYMAP: Record<string, Direction> = {
@@ -27,7 +28,7 @@ const KEYMAP: Record<string, Direction> = {
   D: 'right',
 }
 
-export default function Play({ state, avatar, onMove, onReset, onBack, roundKey }: Props) {
+export default function Play({ state, avatar, onMove, onReset, onBack, roundKey, backLabel = '返回列表' }: Props) {
   const touchStart = useRef<{ x: number; y: number } | null>(null)
 
   useEffect(() => {
@@ -98,7 +99,7 @@ export default function Play({ state, avatar, onMove, onReset, onBack, roundKey 
             共 {state.moves} 步，推动 {state.pushes} 次
           </span>
           <button className="btn btn-primary" onClick={onBack}>
-            返回列表
+            {backLabel}
           </button>
         </div>
       )}

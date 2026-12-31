@@ -6,7 +6,12 @@ import { BackIcon } from './Icons'
 import CrateSvg from './Crate'
 
 interface Props {
-  initial: string[][]
+  cells: string[][]
+  onCells: (next: string[][]) => void
+  name: string
+  onName: (v: string) => void
+  author: string
+  onAuthor: (v: string) => void
   onBack: () => void
   onPlaytest: (level: ParsedLevel) => void
 }
@@ -51,11 +56,17 @@ function toYaml(cells: string[][], name: string, author: string): string {
   })
 }
 
-export default function Editor({ initial, onBack, onPlaytest }: Props) {
-  const [cells, setCells] = useState<string[][]>(() => initial.map((line) => [...line]))
+export default function Editor({
+  cells,
+  onCells,
+  name,
+  onName,
+  author,
+  onAuthor,
+  onBack,
+  onPlaytest,
+}: Props) {
   const [tool, setTool] = useState<Tool>('#')
-  const [name, setName] = useState('未命名关卡')
-  const [author, setAuthor] = useState('')
   const [notice, setNotice] = useState<string | null>(null)
   const painting = useRef(false)
 
@@ -96,15 +107,13 @@ export default function Editor({ initial, onBack, onPlaytest }: Props) {
   const canUse = issues.length === 0 && parsed.ok && parsed.level
 
   const apply = (r: number, c: number) => {
-    setCells((prev) => {
-      const next = prev.map((line) => [...line])
-      if (tool === '%') {
-        for (let i = 0; i < next.length; i++)
-          for (let j = 0; j < next[i].length; j++) if (next[i][j] === '%') next[i][j] = '.'
-      }
-      next[r][c] = tool
-      return next
-    })
+    const next = cells.map((line) => [...line])
+    if (tool === '%') {
+      for (let i = 0; i < next.length; i++)
+        for (let j = 0; j < next[i].length; j++) if (next[i][j] === '%') next[i][j] = '.'
+    }
+    next[r][c] = tool
+    onCells(next)
     setNotice(null)
   }
 
@@ -151,10 +160,7 @@ export default function Editor({ initial, onBack, onPlaytest }: Props) {
 
       <div className="editor-layout">
         <div className="editor-main">
-          <div
-            className="board"
-            style={{ display: 'inline-block', ['--cell' as string]: '36px' }}
-          >
+          <div className="board" style={{ display: 'inline-block', ['--cell' as string]: '36px' }}>
             <div
               className="ed-grid"
               style={{ gridTemplateColumns: `repeat(${cols}, var(--cell))` }}
@@ -219,7 +225,7 @@ export default function Editor({ initial, onBack, onPlaytest }: Props) {
               id="ed-name"
               className="text-input"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => onName(e.target.value)}
               maxLength={40}
             />
           </div>
@@ -231,7 +237,7 @@ export default function Editor({ initial, onBack, onPlaytest }: Props) {
               id="ed-author"
               className="text-input"
               value={author}
-              onChange={(e) => setAuthor(e.target.value)}
+              onChange={(e) => onAuthor(e.target.value)}
               maxLength={40}
               placeholder="署个名"
             />

@@ -25,6 +25,7 @@ function loadBuiltinLevels(): LevelEntry[] {
 }
 
 type Screen = 'home' | 'play' | 'editor'
+type ReturnTo = 'home' | 'editor'
 
 export default function App() {
   const builtin = useMemo(loadBuiltinLevels, [])
@@ -34,9 +35,15 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>('home')
   const [game, setGame] = useState<GameState | null>(null)
   const [roundKey, setRoundKey] = useState(0)
+  const [returnTo, setReturnTo] = useState<ReturnTo>('home')
   const [error, setError] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+
+  // 编辑器状态提在 App 里，试玩再返回内容不丢
+  const [editorCells, setEditorCells] = useState<string[][]>(() => emptyEditorMap())
+  const [editorName, setEditorName] = useState('未命名关卡')
+  const [editorAuthor, setEditorAuthor] = useState('')
 
   const [avatar, setAvatar] = useState<string>(() => {
     try {
@@ -64,9 +71,10 @@ export default function App() {
     reader.readAsDataURL(file)
   }, [])
 
-  const openLevel = useCallback((level: ParsedLevel) => {
+  const openLevel = useCallback((level: ParsedLevel, from: ReturnTo = 'home') => {
     setGame(createGame(level))
     setRoundKey((k) => k + 1)
+    setReturnTo(from)
     setScreen('play')
     setError(null)
   }, [])
@@ -142,10 +150,15 @@ export default function App() {
     setRoundKey((k) => k + 1)
   }, [])
 
-  const onBack = useCallback(() => {
+  const backHome = useCallback(() => {
     setScreen('home')
     setGame(null)
   }, [])
+
+  const backFromPlay = useCallback(() => {
+    setGame(null)
+    setScreen(returnTo === 'editor' ? 'editor' : 'home')
+  }, [returnTo])
 
   return (
     <div className="app">
@@ -158,6 +171,9 @@ export default function App() {
             onOpen={(entry) => openLevel(entry.level)}
             onImportClick={() => importInput.current?.click()}
             onNewLevel={() => {
+              setEditorCells(emptyEditorMap())
+              setEditorName('未命名关卡')
+              setEditorAuthor('')
               setError(null)
               setScreen('editor')
             }}
@@ -170,16 +186,22 @@ export default function App() {
             avatar={avatar}
             onMove={onMove}
             onReset={onReset}
-            onBack={onBack}
+            onBack={backFromPlay}
             roundKey={roundKey}
+            backLabel={returnTo === 'editor' ? '返回编辑器' : '返回列表'}
           />
         )}
 
         {screen === 'editor' && (
           <Editor
-            initial={emptyEditorMap()}
-            onBack={onBack}
-            onPlaytest={(level) => openLevel(level)}
+            cells={editorCells}
+            onCells={setEditorCells}
+            name={editorName}
+            onName={setEditorName}
+            author={editorAuthor}
+            onAuthor={setEditorAuthor}
+            onBack={backHome}
+            onPlaytest={(level) => openLevel(level, 'editor')}
           />
         )}
 
