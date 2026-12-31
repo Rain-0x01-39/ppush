@@ -569,6 +569,9 @@ input:focus-visible {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+  outline: 2px dashed #c7c3b1;
+  outline-offset: 4px;
+  border-radius: 6px;
 }
 
 .ed-cell {
