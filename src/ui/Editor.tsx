@@ -20,7 +20,7 @@ interface Props {
 type Tool = ' ' | '.' | 'x' | '#' | '%'
 
 const TOOLS: { id: Tool; label: string; color: string }[] = [
-  { id: ' ', label: '墙', color: 'var(--tile-wall)' },
+  { id: ' ', label: '墙', color: 'transparent' },
   { id: '.', label: '地板', color: 'var(--tile-floor)' },
   { id: 'x', label: '目标', color: 'var(--tile-goal)' },
   { id: '#', label: '箱子', color: 'var(--wood)' },
