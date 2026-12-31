@@ -83,7 +83,7 @@ function toYaml(cells: string[][], name: string, author: string): string {
   })
 }
 
-function levelToCells(level: ParsedLevel): string[][] {
+export function cellsFromLevel(level: ParsedLevel): string[][] {
   const boxes = new Set(level.boxes.map((b) => `${b.r},${b.c}`))
   const rows: string[][] = []
   for (let r = 0; r < level.rows; r++) {
@@ -193,7 +193,7 @@ export default function Editor({
     setDraft(value)
     const res = parseLevel(value)
     if (!res.ok || !res.level) return
-    onCells(levelToCells(res.level))
+    onCells(cellsFromLevel(res.level))
     onName(res.level.name)
     onAuthor(res.level.author)
   }

@@ -3,7 +3,7 @@ import { createGame, move, parseLevel } from './game'
 import type { Direction, GameState, ParsedLevel } from './game'
 import Home, { type LevelEntry } from './ui/Home'
 import Play from './ui/Play'
-import Editor, { emptyEditorMap } from './ui/Editor'
+import Editor, { cellsFromLevel, emptyEditorMap } from './ui/Editor'
 
 const AVATAR_KEY = 'ppush.avatar'
 const SAVED_KEY = 'ppush.savedLevels'
@@ -214,6 +214,27 @@ export default function App() {
             onAvatarFile={applyAvatar}
             levels={entries}
             onOpen={(entry) => openLevel(entry.level)}
+            onEdit={(entry) => {
+              setEditorCells(cellsFromLevel(entry.level))
+              setEditorName(entry.level.name)
+              setEditorAuthor(entry.level.author)
+              setError(null)
+              setScreen('editor')
+            }}
+            onDelete={(entry) => {
+              setSavedTexts((prev) => {
+                const next = prev.filter((t) => {
+                  const p = parseLevel(t)
+                  return !(p.ok && p.level && p.level.name === entry.level.name)
+                })
+                try {
+                  localStorage.setItem(SAVED_KEY, JSON.stringify(next))
+                } catch {
+                  /* 写不进去就只在本次会话生效 */
+                }
+                return next
+              })
+            }}
             onImportClick={() => importInput.current?.click()}
             onNewLevel={() => {
               setEditorCells(emptyEditorMap())

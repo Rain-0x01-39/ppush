@@ -267,6 +267,42 @@ input:focus-visible {
   gap: 10px;
 }
 
+/* 右键 / 长按菜单 */
+.ctx-menu {
+  position: fixed;
+  z-index: 30;
+  min-width: 112px;
+  padding: 4px;
+  display: grid;
+  gap: 2px;
+  background: var(--surface);
+  border-radius: var(--r-xs);
+  box-shadow: 0 4px 16px rgba(35, 38, 29, 0.16), 0 1px 2px rgba(35, 38, 29, 0.08);
+}
+
+.ctx-item {
+  border: none;
+  background: transparent;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.ctx-item:hover {
+  background: var(--surface-2);
+}
+
+.ctx-danger {
+  color: #8a3a2a;
+}
+
+.ctx-danger:hover {
+  background: #f7ece8;
+}
+
 /* 提示条 */
 .banner {
   margin-top: var(--s-2);

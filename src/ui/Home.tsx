@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ParsedLevel } from '../game'
 import { PlusIcon, UploadIcon } from './Icons'
 
@@ -16,10 +16,52 @@ interface Props {
   onOpen: (entry: LevelEntry) => void
   onImportClick: () => void
   onNewLevel: () => void
+  onEdit: (entry: LevelEntry) => void
+  onDelete: (entry: LevelEntry) => void
 }
 
-export default function Home({ avatar, onAvatarFile, levels, onOpen, onImportClick, onNewLevel }: Props) {
+export default function Home({ avatar, onAvatarFile, levels, onOpen, onImportClick, onNewLevel, onEdit, onDelete }: Props) {
   const fileRef = useRef<HTMLInputElement>(null)
+  const [menu, setMenu] = useState<{ entry: LevelEntry; x: number; y: number } | null>(null)
+  const pressTimer = useRef<number | null>(null)
+  const longPressed = useRef(false)
+
+  const clearPressTimer = () => {
+    if (pressTimer.current !== null) {
+      window.clearTimeout(pressTimer.current)
+      pressTimer.current = null
+    }
+  }
+
+  const openMenu = (entry: LevelEntry, x: number, y: number) => {
+    const w = 132
+    const h = 96
+    setMenu({
+      entry,
+      x: Math.min(x, window.innerWidth - w - 8),
+      y: Math.min(y, window.innerHeight - h - 8),
+    })
+  }
+
+  useEffect(() => {
+    if (!menu) return
+    const close = (e: PointerEvent) => {
+      if (e.target instanceof Element && e.target.closest('.ctx-menu')) return
+      setMenu(null)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenu(null)
+    }
+    const onScroll = () => setMenu(null)
+    window.addEventListener('pointerdown', close)
+    window.addEventListener('scroll', onScroll, true)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('pointerdown', close)
+      window.removeEventListener('scroll', onScroll, true)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [menu])
 
   return (
     <div>
@@ -68,7 +110,35 @@ export default function Home({ avatar, onAvatarFile, levels, onOpen, onImportCli
 
       <div className="level-grid">
         {levels.map((entry) => (
-          <button key={entry.id} className="level-card" onClick={() => onOpen(entry)}>
+          <button
+            key={entry.id}
+            className="level-card"
+            onClick={() => onOpen(entry)}
+            onContextMenu={(e) => {
+              if (entry.tag !== '自建') return
+              e.preventDefault()
+              openMenu(entry, e.clientX, e.clientY)
+            }}
+            onPointerDown={(e) => {
+              if (entry.tag !== '自建' || e.pointerType === 'mouse') return
+              const { clientX, clientY } = e
+              pressTimer.current = window.setTimeout(() => {
+                openMenu(entry, clientX, clientY)
+                longPressed.current = true
+              }, 500)
+            }}
+            onPointerUp={() => clearPressTimer()}
+            onPointerLeave={() => clearPressTimer()}
+            onPointerCancel={() => clearPressTimer()}
+            onPointerMove={() => clearPressTimer()}
+            onClickCapture={(e) => {
+              if (longPressed.current) {
+                e.preventDefault()
+                e.stopPropagation()
+                longPressed.current = false
+              }
+            }}
+          >
             <div className="name">{entry.level.name}</div>
             <div className="meta">
               <span className="num">
@@ -80,6 +150,39 @@ export default function Home({ avatar, onAvatarFile, levels, onOpen, onImportCli
           </button>
         ))}
       </div>
+
+      {menu && (
+        <div
+          className="ctx-menu"
+          role="menu"
+          style={{ left: menu.x, top: menu.y }}
+        >
+          <button
+            type="button"
+            role="menuitem"
+            className="ctx-item"
+            onClick={() => {
+              const entry = menu.entry
+              setMenu(null)
+              onEdit(entry)
+            }}
+          >
+            编辑
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className="ctx-item ctx-danger"
+            onClick={() => {
+              const entry = menu.entry
+              setMenu(null)
+              onDelete(entry)
+            }}
+          >
+            删除
+          </button>
+        </div>
+      )}
     </div>
   )
 }
