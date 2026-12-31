@@ -3,6 +3,7 @@ import { stringify } from 'yaml'
 import { parseLevel } from '../game'
 import type { ParsedLevel } from '../game'
 import { BackIcon } from './Icons'
+import CrateSvg from './Crate'
 
 interface Props {
   initial: string[][]
@@ -184,7 +185,11 @@ export default function Editor({ initial, onBack, onPlaytest }: Props) {
                     aria-label={`第 ${r + 1} 行第 ${c + 1} 列`}
                   >
                     {ch === 'x' && <span className="mark" />}
-                    {ch === '#' && <span className="mini-crate" />}
+                    {ch === '#' && (
+                      <span className="mini-crate">
+                        <CrateSvg />
+                      </span>
+                    )}
                     {ch === '%' && <span className="mini-player" />}
                   </button>
                 )),

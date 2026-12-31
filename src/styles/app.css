@@ -430,43 +430,22 @@ input:focus-visible {
   display: block;
 }
 
-/* 木箱：方角木色矩形 + 方角井字框架 */
+/* 木箱：方角木色矩形 + 方角井字框架，图形在 CrateSvg 里 */
 .actor-box > .crate {
   width: 100%;
   height: 100%;
   border-radius: 0;
-  background: var(--wood);
-  border: 3px solid var(--wood-edge);
-  position: relative;
-  box-shadow: inset 0 0 0 2px var(--wood-dark), 0 2px 0 rgba(0, 0, 0, 0.16);
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.16));
 }
 
-.actor-box > .crate::before,
-.actor-box > .crate::after {
-  content: '';
-  position: absolute;
-  background: var(--wood-edge);
-}
-
-.actor-box > .crate::before {
-  left: 50%;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-  transform: translateX(-1.5px);
-}
-
-.actor-box > .crate::after {
-  top: 50%;
-  left: 0;
-  right: 0;
-  height: 3px;
-  transform: translateY(-1.5px);
+.crate-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .actor-box.on-goal > .crate {
-  background: #c08f4f;
-  box-shadow: inset 0 0 0 2px var(--wood-dark), 0 0 0 2px var(--tile-goal-soft), 0 2px 0 rgba(0, 0, 0, 0.16);
+  --wood-edge: #d9b45a;
 }
 
 /* 胜利条 */
@@ -619,9 +598,7 @@ input:focus-visible {
 .ed-cell .mini-crate {
   position: absolute;
   inset: 8%;
-  border-radius: 0;
-  background: var(--wood);
-  border: 2px solid var(--wood-edge);
+  display: block;
 }
 
 .ed-cell .mini-player {

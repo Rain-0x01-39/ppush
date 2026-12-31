@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { GameState } from '../game'
+import CrateSvg from './Crate'
 
 interface Props {
   state: GameState
@@ -66,7 +67,9 @@ export default function Board({ state, avatar }: Props) {
               className={`actor actor-box${level.goals[b.r][b.c] ? ' on-goal' : ''}`}
               style={{ transform: pos(b.r, b.c) }}
             >
-              <div className="crate" />
+              <div className="crate">
+                <CrateSvg />
+              </div>
             </div>
           ))}
           <div className="actor actor-player" style={{ transform: pos(player.r, player.c), zIndex: 2 }}>
