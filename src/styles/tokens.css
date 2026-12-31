@@ -1,0 +1,48 @@
+:root {
+  /* 中性色：暖灰纸面 */
+  --bg: #f4f2ea;
+  --surface: #fffdf7;
+  --surface-2: #ecebe1;
+  --line: #dedcd0;
+
+  --text: #23261d;
+  --text-muted: #5c6152;
+  --text-faint: #8a8f7d;
+
+  /* 唯一主色：草地绿 */
+  --green-50: #eef4ea;
+  --green-100: #d9e8d3;
+  --green-500: #3f7549;
+  --green-600: #2f5d39;
+  --green-700: #244a2c;
+
+  /* 棋盘 */
+  --tile-wall: #d8d1bb;
+  --tile-wall-2: #cbc3aa;
+  --tile-floor: #4c7c50;
+  --tile-floor-2: #43714a;
+  --tile-goal: #c9a24b;
+  --tile-goal-soft: #d9b85f;
+
+  /* 木箱 */
+  --wood: #b07a44;
+  --wood-dark: #7c5327;
+  --wood-edge: #5f3f1d;
+
+  /* 半径阶梯：大容器 20 / 卡片 14 / 按钮 10 / 小标签 8 */
+  --r-lg: 20px;
+  --r-md: 14px;
+  --r-sm: 10px;
+  --r-xs: 8px;
+
+  /* 间距：8px 基准 */
+  --s-1: 8px;
+  --s-2: 16px;
+  --s-3: 24px;
+  --s-4: 32px;
+
+  --shadow-1: 0 1px 2px rgba(35, 38, 29, 0.06), 0 2px 8px rgba(35, 38, 29, 0.05);
+  --font-sans: 'Inter', 'PingFang SC', 'HarmonyOS Sans SC', 'Noto Sans SC', 'MiSans', 'Microsoft YaHei', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SFMono-Regular', ui-monospace, monospace;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
