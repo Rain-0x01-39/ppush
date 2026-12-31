@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { stringify } from 'yaml'
 import { parseLevel } from '../game'
 import type { ParsedLevel } from '../game'
@@ -28,6 +28,31 @@ const TOOLS: { id: Tool; label: string; color: string }[] = [
 
 const DEFAULT_ROWS = 7
 const DEFAULT_COLS = 9
+const MIN_SIZE = 3
+const MAX_SIZE = 24
+
+/** 调整地图尺寸：保留左上角内容，扩容时把旧外框那圈墙放开，新外框补墙 */
+export function resizeMap(cells: string[][], rows: number, cols: number): string[][] {
+  const oldR = cells.length
+  const oldC = cells[0].length
+  const next: string[][] = []
+  for (let r = 0; r < rows; r++) {
+    const line: string[] = []
+    for (let c = 0; c < cols; c++) {
+      const onBorder = r === 0 || c === 0 || r === rows - 1 || c === cols - 1
+      if (r < oldR && c < oldC) {
+        let ch = cells[r][c]
+        const wasBorder = r === 0 || c === 0 || r === oldR - 1 || c === oldC - 1
+        if (!onBorder && wasBorder && ch === ' ') ch = '.'
+        line.push(ch)
+      } else {
+        line.push(onBorder ? ' ' : '.')
+      }
+    }
+    next.push(line)
+  }
+  return next
+}
 
 export function emptyEditorMap(): string[][] {
   const rows: string[][] = []
@@ -67,8 +92,30 @@ export default function Editor({
   onPlaytest,
 }: Props) {
   const [tool, setTool] = useState<Tool>('#')
-  const [notice, setNotice] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
   const painting = useRef(false)
+  const [showHint] = useState(() => {
+    try {
+      return localStorage.getItem('ppush.hint.editor') !== '1'
+    } catch {
+      return true
+    }
+  })
+
+  useEffect(() => {
+    if (!showHint) return
+    try {
+      localStorage.setItem('ppush.hint.editor', '1')
+    } catch {
+      /* 存不了就当每次首次 */
+    }
+  }, [showHint])
+
+  useEffect(() => {
+    if (!copied) return
+    const t = setTimeout(() => setCopied(false), 1600)
+    return () => clearTimeout(t)
+  }, [copied])
 
   const rows = cells.length
   const cols = cells[0].length
@@ -114,7 +161,6 @@ export default function Editor({
     }
     next[r][c] = tool
     onCells(next)
-    setNotice(null)
   }
 
   const download = () => {
@@ -132,9 +178,9 @@ export default function Editor({
     if (!canUse) return
     try {
       await navigator.clipboard.writeText(yamlText)
-      setNotice('已复制 YAML 到剪贴板')
+      setCopied(true)
     } catch {
-      setNotice('复制失败，可以先导出文件')
+      /* 复制失败时不提示 */
     }
   }
 
@@ -146,7 +192,7 @@ export default function Editor({
         </button>
         <div className="play-title">
           <h1>关卡编辑器</h1>
-          <p>点选工具后点击或拖动涂格子</p>
+          {showHint && <p>点选工具后点击或拖动涂格子</p>}
         </div>
         <div className="stats">
           <div className="stat">
@@ -160,7 +206,13 @@ export default function Editor({
 
       <div className="editor-layout">
         <div className="editor-main">
-          <div className="board" style={{ display: 'inline-block', ['--cell' as string]: '36px' }}>
+          <div
+            className="board"
+            style={{
+              display: 'inline-block',
+              ['--cell' as string]: `${Math.max(16, Math.min(36, Math.floor(560 / cols)))}px`,
+            }}
+          >
             <div
               className="ed-grid"
               style={{ gridTemplateColumns: `repeat(${cols}, var(--cell))` }}
@@ -218,6 +270,56 @@ export default function Editor({
 
         <div className="editor-side">
           <div>
+            <span className="field-label">尺寸</span>
+            <div className="steppers">
+              <div className="stepper">
+                <span className="stepper-k">列</span>
+                <button
+                  type="button"
+                  className="step-btn"
+                  aria-label="减少一列"
+                  disabled={cols <= MIN_SIZE}
+                  onClick={() => onCells(resizeMap(cells, rows, cols - 1))}
+                >
+                  −
+                </button>
+                <span className="stepper-v num">{cols}</span>
+                <button
+                  type="button"
+                  className="step-btn"
+                  aria-label="增加一列"
+                  disabled={cols >= MAX_SIZE}
+                  onClick={() => onCells(resizeMap(cells, rows, cols + 1))}
+                >
+                  +
+                </button>
+              </div>
+              <div className="stepper">
+                <span className="stepper-k">行</span>
+                <button
+                  type="button"
+                  className="step-btn"
+                  aria-label="减少一行"
+                  disabled={rows <= MIN_SIZE}
+                  onClick={() => onCells(resizeMap(cells, rows - 1, cols))}
+                >
+                  −
+                </button>
+                <span className="stepper-v num">{rows}</span>
+                <button
+                  type="button"
+                  className="step-btn"
+                  aria-label="增加一行"
+                  disabled={rows >= MAX_SIZE}
+                  onClick={() => onCells(resizeMap(cells, rows + 1, cols))}
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div>
             <label className="field-label" htmlFor="ed-name">
               关卡名
             </label>
@@ -268,7 +370,6 @@ export default function Editor({
               ))}
             </ul>
           )}
-          {issues.length === 0 && notice && <div className="banner banner-info">{notice}</div>}
 
           <div className="side-actions">
             <button
@@ -282,7 +383,7 @@ export default function Editor({
               导出 YAML
             </button>
             <button className="btn btn-ghost" disabled={!canUse} onClick={copy}>
-              复制 YAML
+              {copied ? '已复制' : '复制 YAML'}
             </button>
           </div>
         </div>

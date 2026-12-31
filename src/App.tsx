@@ -38,7 +38,6 @@ export default function App() {
   const [returnTo, setReturnTo] = useState<ReturnTo>('home')
   const [error, setError] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
-  const [notice, setNotice] = useState<string | null>(null)
 
   // 编辑器状态提在 App 里，试玩再返回内容不丢
   const [editorCells, setEditorCells] = useState<string[][]>(() => emptyEditorMap())
@@ -65,7 +64,6 @@ export default function App() {
       } catch {
         /* 超过配额时仅本次生效 */
       }
-      setNotice('头像已更换')
       setError(null)
     }
     reader.readAsDataURL(file)
@@ -209,14 +207,6 @@ export default function App() {
           <div className="banner banner-error">
             <span>{error}</span>
             <button type="button" onClick={() => setError(null)}>
-              知道了
-            </button>
-          </div>
-        )}
-        {notice && screen === 'home' && (
-          <div className="banner banner-info">
-            <span>{notice}</span>
-            <button type="button" onClick={() => setNotice(null)}>
               知道了
             </button>
           </div>

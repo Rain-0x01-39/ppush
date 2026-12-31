@@ -46,7 +46,6 @@ export default function Home({ avatar, onAvatarFile, levels, onOpen, onImportCli
 
         <div className="hero-text">
           <h1>ppush</h1>
-          <p>推箱子小游戏，也可以把图片拖进来换头像</p>
         </div>
 
         <div className="hero-actions">

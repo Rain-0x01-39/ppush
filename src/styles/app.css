@@ -624,6 +624,64 @@ input:focus-visible {
   color: var(--text-muted);
 }
 
+.steppers {
+  display: grid;
+  gap: var(--s-1);
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-xs);
+  background: var(--surface);
+}
+
+.stepper-k {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-right: auto;
+}
+
+.stepper-v {
+  min-width: 22px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.step-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  font-size: 15px;
+  line-height: 1;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.step-btn:hover:not(:disabled) {
+  background: var(--green-50);
+  border-color: var(--green-500);
+  color: var(--green-700);
+}
+
+.step-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.step-btn:focus-visible {
+  outline: 2px solid var(--green-500);
+  outline-offset: 1px;
+}
+
 .counts b {
   font-weight: 600;
   color: var(--text);

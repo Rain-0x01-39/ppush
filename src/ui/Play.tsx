@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { GameState, Direction } from '../game'
 import Board from './Board'
 import { BackIcon, ResetIcon } from './Icons'
@@ -30,6 +30,22 @@ const KEYMAP: Record<string, Direction> = {
 
 export default function Play({ state, avatar, onMove, onReset, onBack, roundKey, backLabel = '返回列表' }: Props) {
   const touchStart = useRef<{ x: number; y: number } | null>(null)
+  const [showHint] = useState(() => {
+    try {
+      return localStorage.getItem('ppush.hint.play') !== '1'
+    } catch {
+      return true
+    }
+  })
+
+  useEffect(() => {
+    if (!showHint) return
+    try {
+      localStorage.setItem('ppush.hint.play', '1')
+    } catch {
+      /* 存不了就当每次首次 */
+    }
+  }, [showHint])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -110,7 +126,9 @@ export default function Play({ state, avatar, onMove, onReset, onBack, roundKey,
           重置本关
         </button>
       </div>
-      <p className="hint">方向键或 WASD 移动，触屏可滑动</p>
+      {showHint && (
+        <p className="hint">方向键或 WASD 移动，触屏可滑动</p>
+      )}
     </div>
   )
 }
